@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WCC Crypto → INR Payout Portal</title>
+  <style>
+    :root {
+      --bg-main: #060913;
+      --bg-card: #0D1424;
+      --bg-input: #141E33;
+      --border: #1E293B;
+      --cyan: #38BDF8;
+      --gold: #FACC15;
+      --green: #22C55E;
+      --red: #EF4444;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #10203E 0%, #04060C 80%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .layout {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+    }
+    .pc-panel { display: none; }
+    .shell {
+      width: 100%;
+      max-width: 450px;
+      background: var(--bg-main);
+      min-height: 100vh;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 76px;
+    }
+    @media (min-width: 960px) {
+      .layout { max-width: 1240px; margin: 0 auto; padding: 20px 16px; align-items: flex-start; }
+      .pc-panel { display: block; width: 320px; position: sticky; top: 20px; }
+      .shell {
+        min-height: calc(100vh - 40px);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+        padding-bottom: 14px;
+      }
+      .nav { position: sticky !important; bottom: 0; }
+    }
+    .topbar {
+      background: linear-gradient(180deg, #111C33 0%, #0D1424 100%);
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(56,189,248,0.22);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .logo { display: flex; align-items: center; gap: 9px; }
+    .logo-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #16A34A, #38BDF8);
+      display: grid; place-items: center; font-weight: 900; color: #04070D; font-size: 12px;
+    }
+    .title { font-size: 15px; font-weight: 800; color: #E0F2FE; }
+    .sub { font-size: 10px; color: var(--muted); }
+    .chip {
+      background: rgba(34,197,94,0.15); border: 1px solid var(--green);
+      color: #86EFAC; padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .mini-btn {
+      background: var(--bg-input); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.admin { background: rgba(239,68,68,0.16); border-color: var(--red); color: #FCA5A5; }
+    .screen { display: none; padding: 13px; flex: 1; }
+    .screen.active { display: block; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .card.glow { border-color: rgba(56,189,248,0.45); }
+    .card.warn { border-color: rgba(250,204,21,0.5); background: #141826; }
+    .sec-head {
+      font-size: 11px; font-weight: 800; color: var(--cyan);
+      letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 10px;
+    }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%; background: var(--bg-input); border: 1px solid #334155;
+      color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 9px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+    .btn {
+      width: 100%; padding: 11px; border: none; border-radius: 10px;
+      font-weight: 800; font-size: 13px; cursor: pointer; margin-top: 6px;
+    }
+    .btn-cyan { background: linear-gradient(180deg, #38BDF8, #0284C7); color: #04070D; }
+    .btn-green { background: #16A34A; color: #FFFFFF; }
+    .btn-gold { background: linear-gradient(180deg, #FDE047, #EAB308); color: #090E18; }
+    .btn-red { background: #DC2626; color: #FFFFFF; }
+    .btn-dark { background: #1E293B; color: #F8FAFC; border: 1px solid #334155; }
+    .qr-box {
+      background: #FFFFFF; color: #090E18; width: 154px; height: 154px;
+      margin: 10px auto; border-radius: 12px; display: grid; place-items: center; padding: 10px; text-align: center;
+    }
+    .info-box {
+      background: #121E34; border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 10px; padding: 10px; font-size: 12px; margin-bottom: 10px;
+    }
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 12px; gap: 8px;
+    }
+    .row:last-child { border-bottom: none; }
+    .coin-badge {
+      width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+      font-weight: 900; font-size: 11px; background: #1E293B; color: var(--gold);
+    }
+    .nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 450px;
+      background: #090E1B; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px; z-index: 25;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 700;
+      padding: 6px 2px; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-item.active { background: rgba(56,189,248,0.16); color: #E0F2FE; border: 1px solid rgba(56,189,248,0.45); }
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: #1E293B; border: 1px solid var(--cyan); color: #FFFFFF;
+      padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      z-index: 60; display: none; max-width: 90%; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="layout">
+    <!-- LEFT PC PANEL -->
+    <aside class="pc-panel">
+      <div class="card glow">
+        <div class="sec-head">👤 ACTIVE ACCOUNT</div>
+        <div class="row"><span>Account Holder</span><strong id="pcAccName" style="color:var(--gold);">Not Created</strong></div>
+        <div class="row"><span>Account Status</span><strong id="pcAccStatus" style="color:#FCA5A5;">LOCKED</strong></div>
+        <div class="row"><span>INR Balance</span><strong style="color:#4ADE80;font-size:15px;">₹<span id="pcInrBal">0.00</span></strong></div>
+        <button class="btn btn-cyan" onclick="openAuth()">CREATE / EDIT ACCOUNT</button>
+      </div>
+      <div class="card">
+        <div class="sec-head">💹 CRYPTO → INR RATES</div>
+        <div id="pcRatesList"></div>
+      </div>
+    </aside>
+
+    <!-- MAIN APP -->
+    <div class="shell">
+      <div class="topbar">
+        <div class="logo">
+          <div class="logo-icon">₹</div>
+          <div>
+            <div class="title">WCC CRYPTO → INR</div>
+            <div class="sub" id="userEmailLbl">No Account • Name Required</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="chip" onclick="go('withdraw')">₹<span id="topInrChip">0</span></div>
+          <button class="mini-btn" id="authActionBtn" onclick="openAuth()">Create Account</button>
+          <button class="mini-btn admin" onclick="openAdmin()">Admin</button>
+        </div>
+      </div>
+
+      <!-- ACCOUNT GATE BANNER -->
+      <div id="accountGateBanner" class="card warn" style="margin:12px 13px 0;">
+        <div style="font-size:12px;font-weight:800;color:var(--gold);">🔒 APNE NAAM SE ACCOUNT BANAYEIN</div>
+        <div style="font-size:11px;color:#CBD5E1;margin-top:3px;">
+          Step 1–4 settlement flow ke liye pehle apne naam se account banayein.
+        </div>
+        <button class="btn btn-gold" onclick="openAuth()">CREATE ACCOUNT WITH YOUR NAME</button>
+      </div>
+
+      <!-- 1. STEP 1: RECEIVE CRYPTO (PENDING ADMIN CONFIRMATION IN STEP 2) -->
+      <div id="tab-deposit" class="screen active">
+        <div class="card glow">
+          <div class="sec-head">STEP 1: SEND CRYPTO TO RECEIVING ADDRESS</div>
+          <label>Select Incoming Coin</label>
+          <select id="depCoin" onchange="renderDepositInfo()">
+            <option value="USDT">USDT (Tether)</option>
+            <option value="BTC">BTC (Bitcoin)</option>
+            <option value="ETH">ETH (Ethereum)</option>
+            <option value="XRP">XRP (Ripple)</option>
+          </select>
+
+          <label>Select Network</label>
+          <select id="depNetwork" onchange="renderDepositInfo()">
+            <option value="ERC20 (Ethereum)">ERC20 (Ethereum)</option>
+            <option value="TRC20 (Tron)">TRC20 (Tron)</option>
+            <option value="BEP20 (BNB Chain)">BEP20 (BNB Chain)</option>
+            <option value="Bitcoin Native">Bitcoin Native</option>
+            <option value="XRPL (Ripple Mainnet)">XRPL (Ripple Mainnet)</option>
+          </select>
+
+          <div class="qr-box">
+            <div>
+              <div style="font-weight:900;font-size:12px;" id="qrCoinTitle">USDT DEPOSIT</div>
+              <svg width="92" height="92" viewBox="0 0 24 24" fill="#090E18" style="margin:4px auto;display:block;">
+                <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10 0h2v2h-2v-2zm4 0h2v4h-2v-4zm-4 4h4v2h-4v-2zm-2-6h2v4h-2v-4z"/>
+              </svg>
+              <div style="font-size:9px;color:#334155;" id="qrNetSub">ERC20 (Ethereum)</div>
+            </div>
+          </div>
+
+          <div class="info-box">
+            <div><strong>Receiving Address:</strong> <span id="depAddrText" style="word-break:break-all;color:#38BDF8;">0x7151ed531259BF8Ce47bd0C656901580D14b0CC8</span></div>
+            <div style="margin-top:4px;font-size:11px;color:var(--gold);" id="depTagNote">Destination Tag / Memo: Not required for ERC20 (Ethereum)</div>
+          </div>
+
+          <button class="btn btn-dark" style="margin-top:0;margin-bottom:8px;" onclick="copyDepositAddr()">COPY RECEIVING ADDRESS</button>
+
+          <label>Amount Sent from Forex Account</label>
+          <input id="depSentAmt" type="number" step="any" value="100" />
+          <label>Transaction Hash / TxHash (Required)</label>
+          <input id="depTxHash" type="text" placeholder="Paste TxHash / Reference ID" />
+          <button class="btn btn-green" onclick="submitIncomingCrypto()">SUBMIT TXHASH (STEP 2 VERIFICATION)</button>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">CONFIRMED CRYPTO BALANCE (READY FOR STEP 3)</div>
+          <div id="cryptoHoldingsList"></div>
+        </div>
+      </div>
+
+      <!-- 2. STEP 3: CONVERT CONFIRMED CRYPTO -> INR -->
+      <div id="tab-convert" class="screen">
+        <div class="card glow">
+          <div class="sec-head">STEP 3: CONVERT CONFIRMED CRYPTO TO INR</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+            Sirf wahi crypto convert hoga jo Step 2 mein aapke wallet mein confirm ho chuka hai.
+          </div>
+          <label>Select Confirmed Coin</label>
+          <select id="convCoin" onchange="calcConvertInr()">
+            <option value="USDT">USDT</option>
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+            <option value="XRP">XRP</option>
+          </select>
+
+          <label>Crypto Amount</label>
+          <input id="convAmount" type="number" step="any" value="50" oninput="calcConvertInr()" />
+
+          <div class="info-box" id="convQuoteBox">
+            Rate: ₹86.00 / USDT • Gross: ₹4,300.00 • Fee (1%): ₹43.00 • Net INR: <strong style="color:#4ADE80;">₹4,257.00</strong>
+          </div>
+
+          <button class="btn btn-cyan" onclick="convertCryptoToInr()">CONVERT TO INR WALLET</button>
+        </div>
+      </div>
+
+      <!-- 3. STEP 4: WITHDRAW INR (MARK PAID BY ADMIN) -->
+      <div id="tab-withdraw" class="screen">
+        <div class="card glow" style="text-align:center;">
+          <div style="font-size:11px;color:var(--muted);">CONVERTED INR BALANCE</div>
+          <div style="font-size:30px;font-weight:900;color:#4ADE80;margin:4px 0;">₹<span id="mainInrBal">0.00</span></div>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">STEP 4: WITHDRAW INR TO BANK / UPI</div>
+          <label>Payout Method</label>
+          <select id="wdMethod">
+            <option value="UPI Transfer">UPI Transfer</option>
+            <option value="Bank Account (IMPS/NEFT)">Bank Account (IMPS/NEFT)</option>
+          </select>
+          <label>UPI ID or Bank A/C + IFSC</label>
+          <input id="wdDest" type="text" placeholder="yourname@okicici or A/C + IFSC" />
+          <label>Account Holder Name</label>
+          <input id="wdHolder" type="text" placeholder="Auto-filled from your account name" />
+          <label>Withdrawal Amount (₹, Min ₹100)</label>
+          <input id="wdAmt" type="number" placeholder="500" />
+          <button class="btn btn-gold" onclick="requestInrWithdrawal()">REQUEST INR PAYOUT</button>
+        </div>
+      </div>
+
+      <!-- 4. ACTIVITY LOG -->
+      <div id="tab-history" class="screen">
+        <div class="card">
+          <div class="sec-head">STEP 1–4 SETTLEMENT LOG</div>
+          <div id="activityLogList"></div>
+        </div>
+      </div>
+
+      <!-- 5. ADMIN DESK (admin@wcc.in): STEP 2 CONFIRM CRYPTO & STEP 4 MARK PAID -->
+      <div id="tab-admin" class="screen">
+        <div class="card glow">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="sec-head" style="margin:0;">ADMIN SETTLEMENT DESK</div>
+              <div style="font-size:11px;color:var(--muted);">Signed in as admin@wcc.in</div>
+            </div>
+            <button class="mini-btn admin" onclick="go('deposit')">EXIT</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">STEP 2: INCOMING CRYPTO CONFIRMATION QUEUE</div>
+          <div id="adminCryptoQueue"></div>
+        </div>
+
+        <div class="card">
+          <div class="sec-head">STEP 4: INR PAYOUT QUEUE (MARK PAID)</div>
+          <div id="adminPayoutQueue"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation -->
+      <div class="nav">
+        <button class="nav-item active" id="nav-deposit" onclick="go('deposit')">📥<span>Step 1 Recv</span></button>
+        <button class="nav-item" id="nav-convert" onclick="go('convert')">🔄<span>Step 3 INR</span></button>
+        <button class="nav-item" id="nav-withdraw" onclick="go('withdraw')">🏦<span>Step 4 Pay</span></button>
+        <button class="nav-item" id="nav-history" onclick="go('history')">📜<span>Log</span></button>
+      </div>
+    </div>
+
+    <!-- RIGHT PC LOG -->
+    <aside class="pc-panel">
+      <div class="card">
+        <div class="sec-head">📜 RECENT SETTLEMENT LOG</div>
+        <div id="pcActivityLog"></div>
+      </div>
+      <div class="card">
+        <div class="sec-head">👑 ADMIN DESK (STEP 2 & 4)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Confirm received crypto & mark INR payouts paid as admin@wcc.in.</div>
+        <button class="btn btn-dark" style="margin-top:0;" onclick="openAdmin()">OPEN ADMIN DESK</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ACCOUNT CREATION / LOGIN MODAL -->
+  <div id="authModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.84);z-index:50;place-items:center;padding:16px;">
+    <div class="card glow" style="width:100%;max-width:360px;">
+      <div class="sec-head">CREATE YOUR ACCOUNT</div>
+      <label>Full Name (Required for Transactions)</label>
+      <input id="accNameInput" type="text" placeholder="Apna Poora Naam Likhein" />
+      <label>Email ID (Use admin@wcc.in for Admin)</label>
+      <input id="accEmailInput" type="email" placeholder="name@example.com" />
+      <label>Password</label>
+      <input id="accPassInput" type="password" placeholder="••••••••" />
+      <button class="btn btn-green" onclick="createOrSaveAccount()">SAVE ACCOUNT & UNLOCK</button>
+      <button class="btn btn-dark" onclick="document.getElementById('authModal').style.display='none'">CANCEL</button>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "wcc_crypto_4step_v2";
+    const INR_PER_USDT = 86.0;
+    const RATES_INR = {
+      USDT: INR_PER_USDT,
+      BTC: 95200 * INR_PER_USDT,
+      ETH: 3420 * INR_PER_USDT,
+      XRP: 2.35 * INR_PER_USDT
+    };
+
+    const WALLET_ADDRS = {
+      BTC: "bc1qvv7hs54efhaphxac7qj9jtkdgf7uayzxgxflcx",
+      USDT_ERC20: "0x7151ed531259BF8Ce47bd0C656901580D14b0CC8",
+      ETH: "0x7151ed531259BF8Ce47bd0C656901580D14b0CC8",
+      USDT_DEFAULT: "0x7151ed531259BF8Ce47bd0C656901580D14b0CC8",
+      XRP: "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh"
+    };
+
+    const defaultState = {
+      account: {
+        name: "",
+        email: "",
+        created: false
+      },
+      inrBalance: 0,
+      coins: { USDT: 0, BTC: 0, ETH: 0, XRP: 0 },
+      incomingQueue: [
+        { id: "DEP101", user: "Forex Trader", coin: "USDT", net: "ERC20", amount: 100, txHash: "0x9f8c7a6b5e4d3c2b1a", status: "PENDING_CONFIRMATION" }
+      ],
+      payouts: [],
+      logs: [
+        { title: "4-Step Safe Flow Ready", sub: "1. Send Crypto+TxHash → 2. Admin Confirms → 3. Convert to INR → 4. Mark Paid", amt: "ACTIVE", color: "#38BDF8" }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(KEY) || "null") || defaultState;
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      render();
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    function go(tab) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      const t = document.getElementById("tab-" + tab);
+      if (t) t.classList.add("active");
+      const n = document.getElementById("nav-" + tab);
+      if (n) n.classList.add("active");
+    }
+
+    function hasValidAccount() {
+      return Boolean(state.account && state.account.created && (state.account.name || "").trim().length >= 2);
+    }
+
+    function requireAccountOrPrompt() {
+      if (!hasValidAccount()) {
+        toast("Pehle apne naam se account banayein—tabhi transaction hoga!");
+        openAuth();
+        return false;
+      }
+      return true;
+    }
+
+    function openAuth() {
+      document.getElementById("accNameInput").value = state.account.name || "";
+      document.getElementById("accEmailInput").value = state.account.email || "";
+      document.getElementById("authModal").style.display = "grid";
+    }
+
+    function createOrSaveAccount() {
+      const name = document.getElementById("accNameInput").value.trim();
+      const email = document.getElementById("accEmailInput").value.trim();
+      if (name.length < 2) {
+        toast("Apna poora naam (kam se kam 2 akshar) zaroor dalein!");
+        return;
+      }
+      if (!email) {
+        toast("Email ID zaroor dalein!");
+        return;
+      }
+      state.account = { name, email, created: true };
+      document.getElementById("wdHolder").value = name;
+      document.getElementById("authModal").style.display = "none";
+      state.logs.unshift({
+        title: `Account Created for ${name}`,
+        sub: email,
+        amt: "ACTIVE",
+        color: "#4ADE80"
+      });
+      save();
+      toast(`Account active: ${name}!`);
+    }
+
+    function renderDepositInfo() {
+      const coin = document.getElementById("depCoin").value;
+      const net = document.getElementById("depNetwork").value;
+      let addr = WALLET_ADDRS.USDT_ERC20;
+      if (coin === "BTC") {
+        addr = WALLET_ADDRS.BTC;
+      } else if (coin === "ETH") {
+        addr = WALLET_ADDRS.ETH;
+      } else if (coin === "USDT" && net.includes("ERC20")) {
+        addr = WALLET_ADDRS.USDT_ERC20;
+      } else if (coin === "USDT") {
+        addr = WALLET_ADDRS.USDT_DEFAULT;
+      } else if (coin === "XRP") {
+        addr = WALLET_ADDRS.XRP;
+      }
+      document.getElementById("qrCoinTitle").textContent = coin + " DEPOSIT";
+      document.getElementById("qrNetSub").textContent = net;
+      document.getElementById("depAddrText").textContent = addr;
+      document.getElementById("depTagNote").textContent = coin === "XRP"
+        ? "Destination Tag / Memo: 10049281 (Required for XRP)"
+        : "Destination Tag / Memo: Not required for " + net;
+    }
+
+    function copyDepositAddr() {
+      const addr = document.getElementById("depAddrText").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(addr);
+      toast("Receiving address copied!");
+    }
+
+    function submitIncomingCrypto() {
+      if (!requireAccountOrPrompt()) return;
+      const coin = document.getElementById("depCoin").value;
+      const net = document.getElementById("depNetwork").value;
+      const amt = Number(document.getElementById("depSentAmt").value || 0);
+      const hash = document.getElementById("depTxHash").value.trim();
+      if (amt <= 0) { toast("Valid crypto amount dalein."); return; }
+      if (hash.length < 6) { toast("Valid TxHash / Reference ID dalein."); return; }
+
+      const depId = "DEP" + Math.floor(10000 + Math.random() * 90000);
+      state.incomingQueue.unshift({
+        id: depId,
+        user: `${state.account.name} (${state.account.email})`,
+        coin,
+        net: net.split(" ")[0],
+        amount: amt,
+        txHash: hash,
+        status: "PENDING_CONFIRMATION"
+      });
+      state.logs.unshift({
+        title: `[Step 1] Submitted ${amt} ${coin} (${net.split(" ")[0]})`,
+        sub: `TxHash: ${hash} • Awaiting Step 2 wallet confirmation`,
+        amt: "PENDING",
+        color: "#FACC15"
+      });
+      document.getElementById("depTxHash").value = "";
+      save();
+      toast("TxHash submitted! Step 2 mein aapke wallet mein confirm hone ka wait karein.");
+    }
+
+    function confirmIncomingCrypto(id, action) {
+      const item = state.incomingQueue.find(x => x.id === id);
+      if (!item || item.status !== "PENDING_CONFIRMATION") return;
+      if (action === "CONFIRM") {
+        item.status = "CONFIRMED";
+        state.coins[item.coin] = Number((Number(state.coins[item.coin] || 0) + Number(item.amount)).toFixed(6));
+        state.logs.unshift({
+          title: `[Step 2 Confirmed] ${item.amount} ${item.coin} in Wallet`,
+          sub: `${item.user} • Ready for Step 3 INR conversion`,
+          amt: `+${item.amount} ${item.coin}`,
+          color: "#4ADE80"
+        });
+        toast(`Step 2 Confirmed: ${item.amount} ${item.coin} credited!`);
+      } else {
+        item.status = "UNCONFIRMED / REJECTED";
+        state.logs.unshift({
+          title: `[Step 2 Rejected] ${item.amount} ${item.coin}`,
+          sub: `TxHash ${item.txHash} not confirmed in wallet`,
+          amt: "REJECTED",
+          color: "#EF4444"
+        });
+        toast("Incoming crypto marked unconfirmed/rejected.");
+      }
+      save();
+    }
+
+    function calcConvertInr() {
+      const coin = document.getElementById("convCoin").value;
+      const amt = Math.max(0, Number(document.getElementById("convAmount").value || 0));
+      const rate = RATES_INR[coin] || INR_PER_USDT;
+      const gross = amt * rate;
+      const fee = gross * 0.01;
+      const net = Math.max(0, gross - fee);
+      document.getElementById("convQuoteBox").innerHTML =
+        `Rate: ₹${rate.toFixed(2)} / ${coin} • Gross: ₹${gross.toFixed(2)} • Fee (1%): ₹${fee.toFixed(2)} • Net INR: <strong style="color:#4ADE80;">₹${net.toFixed(2)}</strong>`;
+    }
+
+    function convertCryptoToInr() {
+      if (!requireAccountOrPrompt()) return;
+      const coin = document.getElementById("convCoin").value;
+      const amt = Number(document.getElementById("convAmount").value || 0);
+      if (amt <= 0 || Number(state.coins[coin] || 0) < amt) {
+        toast(`Step 2 ke baad aapke paas itna confirmed ${coin} nahi hai.`);
+        return;
+      }
+      const rate = RATES_INR[coin] || INR_PER_USDT;
+      const netInr = Number((amt * rate * 0.99).toFixed(2));
+      state.coins[coin] = Number((Number(state.coins[coin]) - amt).toFixed(6));
+      state.inrBalance = Number((Number(state.inrBalance || 0) + netInr).toFixed(2));
+      state.logs.unshift({
+        title: `[Step 3 Converted] ${amt} ${coin} → INR`,
+        sub: `Rate ₹${rate.toFixed(2)} (1% fee) • Ready for Step 4 payout`,
+        amt: `+₹${netInr.toFixed(2)}`,
+        color: "#4ADE80"
+      });
+      save();
+      toast(`Step 3 Complete: ₹${netInr.toFixed(2)} INR credited!`);
+    }
+
+    function requestInrWithdrawal() {
+      if (!requireAccountOrPrompt()) return;
+      const method = document.getElementById("wdMethod").value;
+      const dest = document.getElementById("wdDest").value.trim();
+      const holder = document.getElementById("wdHolder").value.trim() || state.account.name;
+      const amt = Number(document.getElementById("wdAmt").value || 0);
+      if (!dest) { toast("UPI ID ya Bank details dalein."); return; }
+      if (amt < 100 || amt > Number(state.inrBalance || 0)) {
+        toast("Check converted INR balance & min ₹100 withdrawal.");
+        return;
+      }
+      state.inrBalance = Number((Number(state.inrBalance) - amt).toFixed(2));
+      const pid = "PAY" + Math.floor(10000 + Math.random() * 90000);
+      state.payouts.unshift({
+        id: pid, user: `${holder} (${state.account.email})`, method, dest, amount: amt, status: "PENDING_PAYOUT"
+      });
+      state.logs.unshift({
+        title: `[Step 4 Payout Requested] ₹${amt.toFixed(2)} (${method})`,
+        sub: `To: ${dest} • Awaiting Admin Mark Paid`,
+        amt: `-₹${amt.toFixed(2)}`,
+        color: "#F87171"
+      });
+      document.getElementById("wdAmt").value = "";
+      save();
+      toast(`Step 4 Payout request ₹${amt} queued for Mark Paid!`);
+    }
+
+    function openAdmin() {
+      if ((state.account.email || "").toLowerCase() !== "admin@wcc.in") {
+        toast("Admin desk sirf admin@wcc.in ke liye hai.");
+        openAuth();
+        return;
+      }
+      go("admin");
+    }
+
+    function resolvePayout(id, action) {
+      const p = state.payouts.find(x => x.id === id);
+      if (!p || p.status !== "PENDING_PAYOUT") return;
+      if (action === "MARK_PAID") {
+        p.status = "PAID";
+        state.logs.unshift({
+          title: `[Step 4 Paid] ₹${Number(p.amount).toFixed(2)} sent to ${p.dest}`,
+          sub: `${p.user} • Ref ${p.id}`,
+          amt: "PAID",
+          color: "#4ADE80"
+        });
+      } else {
+        state.inrBalance = Number((Number(state.inrBalance || 0) + Number(p.amount)).toFixed(2));
+        p.status = "REJECTED & REFUNDED";
+        state.logs.unshift({
+          title: `[Step 4 Rejected] ₹${Number(p.amount).toFixed(2)} refunded to INR`,
+          sub: `${p.user} • Ref ${p.id}`,
+          amt: `+₹${Number(p.amount).toFixed(2)}`,
+          color: "#FACC15"
+        });
+      }
+      save();
+      toast(`Payout ${id}: ${p.status}`);
+    }
+
+    function render() {
+      const valid = hasValidAccount();
+      const inrBal = Number(state.inrBalance || 0);
+      document.getElementById("topInrChip").textContent = inrBal.toFixed(0);
+      document.getElementById("mainInrBal").textContent = inrBal.toFixed(2);
+      document.getElementById("pcInrBal").textContent = inrBal.toFixed(2);
+      document.getElementById("accountGateBanner").style.display = valid ? "none" : "block";
+      document.getElementById("userEmailLbl").textContent = valid
+        ? `${state.account.name} • ${state.account.email}`
+        : "No Account • Name Required";
+      document.getElementById("authActionBtn").textContent = valid ? "Account" : "Create Account";
+      document.getElementById("pcAccName").textContent = valid ? state.account.name : "Not Created";
+      document.getElementById("pcAccStatus").textContent = valid ? "ACTIVE" : "LOCKED";
+      document.getElementById("pcAccStatus").style.color = valid ? "#4ADE80" : "#FCA5A5";
+      if (valid && !document.getElementById("wdHolder").value) {
+        document.getElementById("wdHolder").value = state.account.name;
+      }
+
+      document.getElementById("pcRatesList").innerHTML = ["USDT", "BTC", "ETH", "XRP"].map(sym => `
+        <div class="row"><strong>${sym} / INR</strong><span style="color:#4ADE80;">₹${RATES_INR[sym].toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span></div>
+      `).join("");
+
+      document.getElementById("cryptoHoldingsList").innerHTML = ["USDT", "BTC", "ETH", "XRP"].map(sym => {
+        const qty = Number(state.coins[sym] || 0);
+        const estInr = qty * RATES_INR[sym];
+        return `
+          <div class="row">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <div class="coin-badge">${sym}</div>
+              <div><strong>${sym}</strong><div style="font-size:10px;color:var(--muted);">₹${RATES_INR[sym].toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div></div>
+            </div>
+            <div style="text-align:right;">
+              <strong>${qty}</strong>
+              <div style="font-size:10px;color:#4ADE80;">≈ ₹${estInr.toFixed(2)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const logHtml = state.logs.map(l => `
+        <div class="row">
+          <div><strong>${l.title}</strong><div style="font-size:10px;color:var(--muted);">${l.sub}</div></div>
+          <strong style="color:${l.color};">${l.amt}</strong>
+        </div>
+      `).join("");
+      document.getElementById("activityLogList").innerHTML = logHtml;
+      document.getElementById("pcActivityLog").innerHTML = state.logs.slice(0, 5).map(l => `
+        <div class="row"><span>${l.title}</span><strong style="color:${l.color};">${l.amt}</strong></div>
+      `).join("");
+
+      document.getElementById("adminCryptoQueue").innerHTML = state.incomingQueue.map(q => `
+        <div class="card" style="background:#131E33;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>${q.amount} ${q.coin} (${q.net})</strong>
+            <span style="font-size:11px;color:var(--gold);">${q.status}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin:4px 0;">${q.user} • TxHash: ${q.txHash}</div>
+          ${q.status === "PENDING_CONFIRMATION" ? `
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="btn btn-green" style="margin:0;padding:7px;" onclick="confirmIncomingCrypto('${q.id}','CONFIRM')">CONFIRM RECEIVED</button>
+              <button class="btn btn-red" style="margin:0;padding:7px;" onclick="confirmIncomingCrypto('${q.id}','REJECT')">REJECT</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+
+      document.getElementById("adminPayoutQueue").innerHTML = state.payouts.map(p => `
+        <div class="card" style="background:#131E33;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>₹${Number(p.amount).toFixed(2)} • ${p.method}</strong>
+            <span style="font-size:11px;color:var(--gold);">${p.status}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin:4px 0;">${p.user} → ${p.dest}</div>
+          ${p.status === "PENDING_PAYOUT" ? `
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <button class="btn btn-green" style="margin:0;padding:7px;" onclick="resolvePayout('${p.id}','MARK_PAID')">MARK PAID</button>
+              <button class="btn btn-red" style="margin:0;padding:7px;" onclick="resolvePayout('${p.id}','REJECT')">REJECT & REFUND</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("") || `<div style="font-size:12px;color:var(--muted);">No pending INR payouts.</div>`;
+
+      renderDepositInfo();
+      calcConvertInr();
+    }
+
+    render();
+  </script>
+</body>
+</html>
